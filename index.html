@@ -326,7 +326,7 @@ details.keyedit textarea{margin-top:8px}
     <button class="btn small danger" id="resetBtn">Tout effacer</button>
   </div>
   <p style="margin:12px 0 0"><button class="btn small" id="helpBtn2">Lire la notice de l'application</button></p>
-  <p class="small"><b>Version 2.2 · 15 décembre 2026 (couleurs vérifiées) · 2.1 : icône et titre de l'écran d'accueil rétablis · 2.0 · 15 décembre 2026</b> (mise à niveau sur le modèle des carnets du 1er semestre : QCM récurrents ★★, suivi des notes par annale, refaire ses erreurs, sujet blanc composé, récap cliquable, annale incomplète, relecture indépendante des corrigés (2 QCM corrigés), 2 sujets pronostic pour mai 2027 ; v1.1 : (couleur violette propre à l'UE2.4 ; 9 sujets 2021-2026, 144 QCM avec figures, 44 questions de banque, 11 types d'exercices générés). Tendances calculées sur les 9 sujets. Corrigés confrontés aux corrigés du tutorat et à tes grilles ; corrigés personnels pour 2021-22.)</p>
+  <p class="small"><b>Version 2.3 · 15 décembre 2026 (fichier d'export au nom du carnet, import refusé s'il vient d'un autre carnet) · 2.2 (couleurs vérifiées) · 2.1 : icône et titre de l'écran d'accueil rétablis · 2.0 · 15 décembre 2026</b> (mise à niveau sur le modèle des carnets du 1er semestre : QCM récurrents ★★, suivi des notes par annale, refaire ses erreurs, sujet blanc composé, récap cliquable, annale incomplète, relecture indépendante des corrigés (2 QCM corrigés), 2 sujets pronostic pour mai 2027 ; v1.1 : (couleur violette propre à l'UE2.4 ; 9 sujets 2021-2026, 144 QCM avec figures, 44 questions de banque, 11 types d'exercices générés). Tendances calculées sur les 9 sujets. Corrigés confrontés aux corrigés du tutorat et à tes grilles ; corrigés personnels pour 2021-22.)</p>
 </footer></div>
 <button class="btn primary fab" id="fabTables" aria-label="Ouvrir le formulaire">Formulaire</button>
 <div class="toast" id="toast" hidden></div>
@@ -1796,13 +1796,13 @@ $("helpBtn2").onclick = openHelp;
 $("fontMinus").onclick = () => { const s = [0.9, 1, 1.12, 1.25], i = Math.max(0, s.indexOf(S.settings.font) - 1); S.settings.font = s[i] ?? 1; applyFont(); save(); };
 $("fontPlus").onclick = () => { const s = [0.9, 1, 1.12, 1.25], i = Math.min(s.length - 1, s.indexOf(S.settings.font) + 1); S.settings.font = s[i] ?? 1; applyFont(); save(); };
 $("exportBtn").onclick = async () => {
-  const data = JSON.stringify(S, null, 1), filename = "carnet-ue15-" + new Date().toISOString().slice(0, 10) + ".json";
+  const data = JSON.stringify(Object.assign({}, S, {ue:"ue24"}), null, 1), filename = "carnet-ue24-" + new Date().toISOString().slice(0, 10) + ".json";
   try { const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; if (dl){ await dl.save({filename, data}); return; } } catch(e){ if (e && e.code && e.code !== "unavailable"){ toast("Export annulé."); return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type:"application/json"})); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
 };
 $("importFile").onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
-  try { const x = JSON.parse(await file.text()); if (!x || !Array.isArray(x.attempts) || typeof x.carnet !== "object") throw 0; if (!confirm("Remplacer tes données actuelles par celles de ce fichier ?")) return; S = normalize(x); applyProfFix(); applyReviewFix(); applyProfFix4(); save(); applyFont(); render(); toast("Données importées."); }
+  try { const x = JSON.parse(await file.text()); if (!x || !Array.isArray(x.attempts) || typeof x.carnet !== "object") throw 0; if (x.ue && x.ue !== "ue24"){ toast("Ce fichier est la sauvegarde d'un autre carnet (" + x.ue.replace("ue","UE").replace(/(\d)(\d)$/,"$1.$2") + ") : rien n'a été changé."); e.target.value = ""; return; } if (!confirm("Remplacer tes données actuelles par celles de ce fichier ?")) return; S = normalize(x); applyProfFix(); applyReviewFix(); applyProfFix4(); save(); applyFont(); render(); toast("Données importées."); }
   catch(err){ toast("Ce fichier n'est pas une sauvegarde du carnet."); }
   e.target.value = "";
 };
